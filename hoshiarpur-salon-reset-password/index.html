@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoshiarpur Salon - Reset Password</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;padding:24px;background:#f7f7f7;color:#222}
+main{max-width:440px;margin:40px auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+label{display:block;margin:16px 0 6px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+button{width:100%;margin-top:20px;padding:13px;font-size:16px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+#msg{margin-top:16px;line-height:1.5}
+.error{color:#b00020}.success{color:#087f23}
+</style>
+</head>
+<body>
+<main>
+<h1>Hoshiarpur Salon</h1>
+<div id="confirm" hidden>
+<p><strong>Email confirmed. Open app and Login.</strong></p>
+<p>ਈਮੇਲ ਦੀ ਪੁਸ਼ਟੀ ਹੋ ਗਈ ਹੈ। ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ ਲੌਗਇਨ ਕਰੋ।</p>
+<p>ईमेल की पुष्टि हो गई है। ऐप खोलें और लॉगिन करें।</p>
+</div>
+<form id="reset" hidden>
+<h2>Set a new password<br>ਨਵਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ<br>नया पासवर्ड सेट करें</h2>
+<label for="password">New password / ਨਵਾਂ ਪਾਸਵਰਡ / नया पासवर्ड</label>
+<input id="password" type="password" autocomplete="new-password" required minlength="6">
+<label for="confirmPassword">Confirm password / ਪਾਸਵਰਡ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ / पासवर्ड की पुष्टि करें</label>
+<input id="confirmPassword" type="password" autocomplete="new-password" required minlength="6">
+<button id="submit" type="submit">Change password / ਪਾਸਵਰਡ ਬਦਲੋ / पासवर्ड बदलें</button>
+</form>
+<p id="msg" role="alert"></p>
+</main>
+<script>
+(function(){
+var hash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+var query=new URLSearchParams(window.location.search);
+var accessToken=hash.get('access_token')||query.get('access_token');
+var type=hash.get('type')||query.get('type');
+var error=hash.get('error_description')||query.get('error_description')||hash.get('error')||query.get('error');
+var msg=document.getElementById('msg');
+function show(text,cls){msg.textContent=text;msg.className=cls||'';}
+if(error){show('Error: '+error+' Please request a new link and try again.','error');return;}
+if(type!=='recovery'){
+ document.getElementById('confirm').hidden=false;
+ return;
+}
+if(!accessToken){show('Error: This reset link is missing or expired. Please request a new password reset link.','error');return;}
+var form=document.getElementById('reset');
+form.hidden=false;
+form.addEventListener('submit',function(e){
+ e.preventDefault();
+ var password=document.getElementById('password').value;
+ var confirm=document.getElementById('confirmPassword').value;
+ if(password.length<6){show('Error: Password must be at least 6 characters.','error');return;}
+ if(password!==confirm){show('Error: Passwords do not match. / ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ। / पासवर्ड मेल नहीं खाते।','error');return;}
+ var btn=document.getElementById('submit');
+ btn.disabled=true;show('Please wait...','');
+ fetch('https://pyjkbvtrdvsmpedicbhv.supabase.co/auth/v1/user',{
+  method:'PUT',
+  headers:{
+   'apikey':'sb_publishable_i2F2Hnl7JTkQQXLfmeiG8g_tsFb3ILR',
+   'Authorization':'Bearer '+accessToken,
+   'Content-Type':'application/json'
+  },
+  body:JSON.stringify({password:password})
+ }).then(function(res){
+  return res.text().then(function(text){
+   var data={};try{data=text?JSON.parse(text):{};}catch(_){}
+   if(!res.ok){throw new Error(data.msg||data.message||data.error_description||data.error||('Request failed ('+res.status+')'));}
+  });
+ }).then(function(){
+  form.hidden=true;
+  show('Password changed. Open app and Login. ਪਾਸਵਰਡ ਬਦਲ ਗਿਆ ਹੈ। ਐਪ ਖੋਲ੍ਹੋ ਅਤੇ ਲੌਗਇਨ ਕਰੋ। पासवर्ड बदल गया है। ऐप खोलें और लॉगिन करें।','success');
+ }).catch(function(err){
+  btn.disabled=false;
+  show('Error: '+(err&&err.message?err.message:'Could not change password. Please request a new reset link and try again.'),'error');
+ });
+});
+})();
+</script>
+</body>
+</html>
